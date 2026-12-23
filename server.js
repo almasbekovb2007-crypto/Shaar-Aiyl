@@ -2,11 +2,10 @@ import express from "express";
 import sharp from "sharp";
 import multer from "multer";
 import nodemailer from "nodemailer";
-import { DatabaseSync } from "node:sqlite";
+import { database } from "./database.js";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { randomInt } from "node:crypto";
 import {
-  initial,
   ensure,
   email,
   id,
@@ -17,39 +16,17 @@ import {
   local,
   password,
 } from "./core.js";
-import { booking, sweep } from "./booking.js";
+import { booking } from "./booking.js";
 import { fleet } from "./fleet.js";
 
 const env = process.env,
-  demo = env.NODE_ENV !== "production",
+  production = env.NODE_ENV === "production",
   port = Number(env.PORT || 3000);
-const dir =
-  "data/" + (demo ? (env.PILOT_TEST === "1" ? "sandbox" : "demo") : "live");
+const dir="data/live";
 mkdirSync(dir + "/photos", { recursive: true });
-const db = new DatabaseSync(dir + "/pilot.sqlite");
-db.exec("CREATE TABLE IF NOT EXISTS pilot(id INTEGER PRIMARY KEY, data TEXT)");
-const save = db.prepare("INSERT OR REPLACE INTO pilot VALUES(1,?)");
-const read = db.prepare("SELECT data FROM pilot WHERE id=1");
-if (!read.get()) save.run(JSON.stringify(initial(demo)));
-function tx(fn) {
-  db.exec("BEGIN IMMEDIATE");
-  try {
-    const before = read.get().data;
-    const d = JSON.parse(before);
-    sweep(d);
-    const result = fn(d);
-    sweep(d);
-    const after = JSON.stringify(d);
-    if (before !== after) save.run(after);
-    db.exec("COMMIT");
-    return result;
-  } catch (error) {
-    db.exec("ROLLBACK");
-    throw error;
-  }
-}
-const mail = !demo && nodemailer.createTransport(env.SMTP_URL);
-if (!demo)
+const {tx}=await database(env.DATABASE_URL);
+const mail=env.SMTP_URL && env.MAIL_FROM && nodemailer.createTransport(env.SMTP_URL);
+if (production)
   ensure(
     env.SMTP_URL && env.MAIL_FROM && env.BASE_URL?.startsWith("https://"),
     "Configure SMTP_URL, MAIL_FROM and BASE_URL",
@@ -59,12 +36,12 @@ setInterval(async () => {
   if (mailing) return;
   mailing = true;
   try {
-    const queue = tx((d) => {
+    const queue = await tx((d) => {
       for (const k in d.sessions)
         if (d.sessions[k].expires < Date.now()) delete d.sessions[k];
       for (const k in d.codes)
         if (d.codes[k].expires < Date.now()) delete d.codes[k];
-      return demo
+      return !mail
         ? []
         : d.notices
             .filter(
@@ -93,7 +70,7 @@ setInterval(async () => {
       } catch {
         console.error("Mail delivery failed", n.id);
       }
-      tx((d) => {
+      await tx((d) => {
         const item = d.notices.find((x) => x.id === n.id);
         if (item) {
           item.sent = ok;
@@ -160,7 +137,6 @@ function state(d, s, u) {
     .filter((r) => !r.hidden)
     .map(({ email, ...r }) => ({ ...r, mine: !!email && s.email === email }));
   return {
-    demo,
     now: local(),
     user: u ? { ...u, hash: undefined } : null,
     email: s.email,
@@ -186,8 +162,8 @@ function state(d, s, u) {
       .slice(0, 30),
   };
 }
-app.get("/api/state", (req, res) => {
-  const result = tx((d) => {
+app.get("/api/state", async (req, res) => {
+  const result = await tx((d) => {
     let k = sid(req);
     if (!d.sessions[k] || d.sessions[k].expires < Date.now()) {
       k = id();
@@ -195,7 +171,7 @@ app.get("/api/state", (req, res) => {
       res.cookie("shaar", k, {
         httpOnly: true,
         sameSite: "lax",
-        secure: !demo,
+        secure: production,
         maxAge: 7 * 86400000,
       });
     }
@@ -219,8 +195,8 @@ app.get("/api/state", (req, res) => {
   });
   res.json(result);
 });
-app.get("/api/photo/:name", (req, res) => {
-  const d = JSON.parse(read.get().data),
+app.get("/api/photo/:name", async (req, res) => {
+  const d = await tx(d=>d),
     s = d.sessions[sid(req)];
   ensure(s && s.expires > Date.now());
   const u = d.users.find((x) => x.id === s.user),
@@ -267,7 +243,7 @@ app.post("/api/action", upload.single("photo"), async (req, res) => {
       throw Error("Проверьте фото (JPG, PNG, WebP)");
     }
   }
-  const result = tx((d) => {
+  const result = await tx((d) => {
     const k = sid(req),
       s = d.sessions[k];
     ensure(s && s.expires > Date.now(), "Обновите страницу");
@@ -284,16 +260,8 @@ app.post("/api/action", upload.single("photo"), async (req, res) => {
       delete d.sessions[k];
       return {};
     }
-    if (a === "demo") {
-      ensure(demo);
-      const v = d.users.find((x) => x.id === p.user);
-      ensure(v);
-      s.user = v.id;
-      s.tickets = [];
-      delete s.email;
-      return {};
-    }
     if (a === "code") {
+      ensure(mail,"Почтовый сервис не настроен");
       const to = email(p.email);
       ensure(
         !d.codes[k] || Date.now() - d.codes[k].at > 30000,
@@ -307,11 +275,11 @@ app.post("/api/action", upload.single("photo"), async (req, res) => {
         expires: Date.now() + 600000,
         attempts: 0,
       };
-      if (!demo) {
+      {
         notice(d, { email: to }, "Шаар&Айыл · " + value);
         d.notices[0].otp = true;
       }
-      return { code: demo ? value : null };
+      return {};
     }
     if (a === "confirm" || a === "reset") {
       const c = d.codes[k];
@@ -386,6 +354,6 @@ app.use((err, req, res, next) =>
     .status(400)
     .json({ error: err.code ? "Проверьте данные или файл" : err.message }),
 );
-app.listen(port, demo ? "127.0.0.1" : "0.0.0.0", () =>
-  console.log("Шаар&Айыл http://localhost:" + port, demo ? "DEMO" : "LIVE"),
+app.listen(port, production ? "0.0.0.0" : "127.0.0.1", () =>
+  console.log("Шаар&Айыл http://localhost:" + port, "PostgreSQL"),
 );

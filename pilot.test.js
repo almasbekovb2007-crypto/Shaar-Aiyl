@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { initial, local, taken } from "./core.js";
+import { local, taken } from "./core.js";
 import { booking, sweep } from "./booking.js";
 import { fleet } from "./fleet.js";
 function setup() {
-  const d = initial(true);
+  const d = {users:[{role:'admin',id:'a'},{id:'d',role:'driver',state:'approved',capacity:18},{id:'other',role:'driver'},{id:'new',role:'driver',state:'pending',capacity:18}],trips:[{id:'t',driver:'d',from:'A',to:'B',limit:5,price:500,status:'open',blocked:[],stops:[{name:'point',lat:42,lng:74,offset:0}]}],notices:[],reviews:[],bookings:[]};
   const driver = d.users[1],
     admin = d.users[0];
   const t = d.trips[0];

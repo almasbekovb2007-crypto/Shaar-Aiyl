@@ -105,7 +105,7 @@ function render() {
   $("header").innerHTML =
     `<div class="wrap bar"><button class="brand" data-act="home"><img width="38" src="/logo.svg" alt="">Шаар<span>&</span>Айыл</button><nav>${nav("search", "Найти рейс", "Каттам издөө", "search")}${u ? nav("cab", u.role === "admin" ? "Проверка" : "Мои рейсы", u.role === "admin" ? "Текшерүү" : "Каттамдарым", "layout-dashboard") : nav("tickets", "Мои брони", "Брондорум", "ticket")}${nav("help", "Помощь", "Жардам", "circle-help")}</nav><div class="row">${btn(lang === "ru" ? "РУ" : "КЫ", "lang", "plain", "", "globe")}${btn(u ? esc(u.name.split(" ")[0]) : tr("Войти", "Кирүү"), u ? "account" : "login", "outline", "", "user-round")}</div></div>`;
   $("footer").innerHTML =
-    `<div class="wrap row split"><span>© Шаар&Айыл · Кыргызстан ${D.demo ? " · " + tr("Демо-данные", "Демо маалымат") : ""}</span>${!u ? btn(tr("Водителям", "Айдоочуларга"), "login", "plain", "", "bus-front") : btn(tr("Выйти", "Чыгуу"), "logout", "plain")}</div>`;
+    `<div class="wrap row split"><span>© Шаар&Айыл · Кыргызстан </span>${!u ? btn(tr("Водителям", "Айдоочуларга"), "login", "plain", "", "bus-front") : btn(tr("Выйти", "Чыгуу"), "logout", "plain")}</div>`;
   if (page === "search") searchPage();
   if (page === "tickets") tickets();
   if (page === "cab" && u) cabinet();

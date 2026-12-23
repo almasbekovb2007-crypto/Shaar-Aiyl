@@ -11,7 +11,7 @@ function login() {
     `<p>${tr("Водители и администраторы входят по email. Пассажирам достаточно выбрать рейс.", "Айдоочулар жана администраторлор email менен киришет. Жүргүнчүлөр каттамды тандаса жетиштүү.")}</p>
  <form id="login">${field("Email", "email", "email")}${field(tr("Пароль", "Сырсөз"), "password", "password")}${submit(tr("Войти", "Кирүү"))}</form>
  <div class="row split">${btn(tr("Регистрация водителя", "Айдоочуну каттоо"), "register", "soft")}${btn(tr("Забыли пароль?", "Сырсөздү унуттуңузбу?"), "reset", "plain")}</div>
- ${D.demo ? `<hr><b>${tr("Попробовать демоверсию", "Демону көрүү")}</b><div class="pair">${btn(tr("Водитель", "Айдоочу"), "demo", "outline", "driver0", "bus-front")}${btn(tr("Администратор", "Администратор"), "demo", "outline", "admin", "shield-check")}</div>` : ""}`,
+ `,
   );
 }
 async function enter() {
@@ -168,10 +168,6 @@ Object.assign(actions, {
   tab: (v) => {
     tab = v;
     render();
-  },
-  demo: async (user) => {
-    await api("demo", { user });
-    await enter();
   },
   reset: () =>
     modal(

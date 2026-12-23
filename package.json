@@ -5,17 +5,19 @@
   "main": "server.js",
   "scripts": {
     "test": "node --test",
-    "start": "node server.js"
+    "start": "node --env-file-if-exists=.env server.js"
   },
   "type": "module",
   "private": true,
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",
     "express": "^5.3.0",
+    "google-auth-library": "^11.4.1",
     "leaflet": "^1.9.4",
     "lucide": "^1.96.0",
     "multer": "^2.5.0",
     "nodemailer": "^11.1.0",
+    "pg": "^8.23.1",
     "sharp": "^0.35.6"
   },
   "devDependencies": {

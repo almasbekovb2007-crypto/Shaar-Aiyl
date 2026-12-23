@@ -265,7 +265,6 @@ Object.assign(actions, {
     const r = await api("code", { email: email.value });
     email.readOnly = true;
     $(".codebox").innerHTML =
-      (r.code ? `<p class="note">Демо · ${r.code}</p>` : "") +
       field(
         tr("Код из письма", "Почтадагы код"),
         "code",
