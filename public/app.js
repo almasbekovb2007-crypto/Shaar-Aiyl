@@ -217,6 +217,15 @@ window.addEventListener("DOMContentLoaded", async () => {
     }
     render();
     if (q.get("trip")) details(q.get("trip"));
+    if (q.get("driver") === "register" && D.googleSignup) actions.register();
+    if (q.get("driver") === "error")
+      toast(
+        tr(
+          "Google не подтвердил вход водителя. Попробуйте войти по паролю.",
+          "Google аркылуу кирүү ишке ашкан жок.",
+        ),
+      );
+    if (q.has("driver")) history.replaceState({}, "", "/");
     if (q.get("ticket")) ticket(D.ticket);
     setInterval(async () => {
       if (document.hidden || pending) return;

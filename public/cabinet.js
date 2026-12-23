@@ -11,6 +11,7 @@ function login() {
     `<p>${tr("Водители и администраторы входят по email. Пассажирам достаточно выбрать рейс.", "Айдоочулар жана администраторлор email менен киришет. Жүргүнчүлөр каттамды тандаса жетиштүү.")}</p>
  <form id="login">${field("Email", "email", "email")}${field(tr("Пароль", "Сырсөз"), "password", "password")}${submit(tr("Войти", "Кирүү"))}</form>
  <div class="row split">${btn(tr("Регистрация водителя", "Айдоочуну каттоо"), "register", "soft")}${btn(tr("Забыли пароль?", "Сырсөздү унуттуңузбу?"), "reset", "plain")}</div>
+ ${D.googleReady ? '<a class="soft" href="/auth/google">' + tr("Войти через Google · для водителей", "Google аркылуу кирүү · айдоочулар") + "</a>" : "<small>" + tr("Вход водителей через Google пока не настроен", "Google аркылуу кирүү азырынча туташтырылган эмес") + "</small>"}
  `,
   );
 }
@@ -29,10 +30,10 @@ function register() {
  ${field(tr("Марка и модель", "Маркасы жана модели"), "car", "text", u.car)}
  <div class="pair">${field(tr("Госномер", "Номери"), "plate", "text", u.plate)}${field(tr("Цвет", "Түсү"), "color", "text", u.color)}</div>
  ${field(tr("Пассажирских мест", "Орундардын саны"), "capacity", "number", u.capacity || 18, 'min="1" max="35" required')}
- <small>${tr("Sprinter · 18 пассажирских мест + водитель","Sprinter · 18 орун жана айдоочу")}</small>
+ <small>${tr("Sprinter · 18 пассажирских мест + водитель", "Sprinter · 18 орун жана айдоочу")}</small>
  ${photoField(tr("Фото машины с госномером", "Номери менен унаанын сүрөтү"))}
  <p class="note">${tr("Администратор свяжется для проверки документов. Не загружайте фото паспорта.", "Администратор документтерди текшерүү үчүн байланышат. Паспорттун сүрөтүн жүктөбөңүз.")}</p>
- ${u.id ? "" : verification() + field(tr("Пароль от 8 символов", "Сырсөз 8 белгиден баштап"), "password", "password", "", 'required minlength="8"')}
+ ${u.id ? "" : D.googleSignup ? esc(D.email) : verification() + field(tr("Пароль от 8 символов", "Сырсөз 8 белгиден баштап"), "password", "password", "", 'required minlength="8"')}
  ${submit(tr("Отправить на проверку", "Текшерүүгө жөнөтүү"))}</form>`,
   );
 }
@@ -197,7 +198,7 @@ forms.reset = async (p) => {
   login();
 };
 forms.register = async (p) => {
-  if (!D.user) await verify(p);
+  if (!D.user && !D.googleSignup) await verify(p);
   await api(
     D.user ? "resubmit" : "register",
     { ...p, photo: undefined },

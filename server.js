@@ -1,4 +1,5 @@
 import express from "express";
+import { googleRoutes, googleReady } from "./google.js";
 import sharp from "sharp";
 import multer from "multer";
 import nodemailer from "nodemailer";
@@ -22,10 +23,11 @@ import { fleet } from "./fleet.js";
 const env = process.env,
   production = env.NODE_ENV === "production",
   port = Number(env.PORT || 3000);
-const dir="data/live";
+const dir = "data/live";
 mkdirSync(dir + "/photos", { recursive: true });
-const {tx}=await database(env.DATABASE_URL);
-const mail=env.SMTP_URL && env.MAIL_FROM && nodemailer.createTransport(env.SMTP_URL);
+const { tx } = await database(env.DATABASE_URL);
+const mail =
+  env.SMTP_URL && env.MAIL_FROM && nodemailer.createTransport(env.SMTP_URL);
 if (production)
   ensure(
     env.SMTP_URL && env.MAIL_FROM && env.BASE_URL?.startsWith("https://"),
@@ -116,6 +118,7 @@ app.use("/api", (req, res, next) => {
 });
 const sid = (req) =>
   req.headers.cookie?.match(/(?:^|; )shaar=([a-f0-9]{40})/)?.[1];
+googleRoutes(app, tx, sid, production);
 function state(d, s, u) {
   const admin = u?.role === "admin",
     driver = u?.role === "driver";
@@ -137,6 +140,8 @@ function state(d, s, u) {
     .filter((r) => !r.hidden)
     .map(({ email, ...r }) => ({ ...r, mine: !!email && s.email === email }));
   return {
+    googleReady,
+    googleSignup: !!s.googleId && !u,
     now: local(),
     user: u ? { ...u, hash: undefined } : null,
     email: s.email,
@@ -154,7 +159,7 @@ function state(d, s, u) {
     reviews,
     drivers: d.users
       .filter((v) => v.role === "driver" && (admin || v.state === "approved"))
-      .map(({ hash, email, audit, reason, photo, ...v }) =>
+      .map(({ hash, googleId, email, audit, reason, photo, ...v }) =>
         admin ? { ...v, email, reason, photo, audit } : v,
       ),
     notices: d.notices
@@ -196,7 +201,7 @@ app.get("/api/state", async (req, res) => {
   res.json(result);
 });
 app.get("/api/photo/:name", async (req, res) => {
-  const d = await tx(d=>d),
+  const d = await tx((d) => d),
     s = d.sessions[sid(req)];
   ensure(s && s.expires > Date.now());
   const u = d.users.find((x) => x.id === s.user),
@@ -261,7 +266,7 @@ app.post("/api/action", upload.single("photo"), async (req, res) => {
       return {};
     }
     if (a === "code") {
-      ensure(mail,"Почтовый сервис не настроен");
+      ensure(mail, "Почтовый сервис не настроен");
       const to = email(p.email);
       ensure(
         !d.codes[k] || Date.now() - d.codes[k].at > 30000,
@@ -295,7 +300,10 @@ app.post("/api/action", upload.single("photo"), async (req, res) => {
         v.hash = password(p.password);
         for (const key in d.sessions)
           if (d.sessions[key].user === v.id) delete d.sessions[key];
-      } else s.email = c.to;
+      } else {
+        delete s.googleId;
+        s.email = c.to;
+      }
       delete d.codes[k];
       return {};
     }
@@ -305,6 +313,7 @@ app.post("/api/action", upload.single("photo"), async (req, res) => {
         v?.hash && matches(p.password, v.hash),
         "Неверная почта или пароль",
       );
+      delete s.googleId;
       s.user = v.id;
       s.tickets = [];
       delete s.email;

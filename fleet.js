@@ -36,13 +36,18 @@ export function fleet(d, a, p, u, s, photo) {
     else {
       const driver = {
         ...fields,
-        hash: password(p.password),
+        ...(s.googleId
+          ? { googleId: s.googleId }
+          : { hash: password(p.password) }),
         email: s.email,
         role: "driver",
         id: id(),
       };
       d.users.push(driver);
       s.user = driver.id;
+      delete s.googleId;
+      delete s.email;
+      s.tickets = [];
     }
     return;
   }
