@@ -24,7 +24,12 @@ export function tell(d, b, ru, ky) {
     " · " +
     place.name +
     ". ";
-  notice(d, b, route + ru, route + ky, "/?ticket=" + b.id);
+  if (!b.email) return;
+  b.accessKey ??= id();
+  b.accessUntil = Math.max(time(t.end), Date.now()) + 7 * 86400000;
+  notice(d, b, route + ru, route + ky, "/?ticket=" + b.accessKey);
+  d.notices[0].booking = b.id;
+  d.notices[0].status = b.status;
 }
 export function sweep(d) {
   const now = Date.now();
@@ -107,7 +112,7 @@ export function booking(d, a, p, u, s, photo) {
       status: manual ? "ok" : "pending",
       created: Date.now(),
     };
-    ensure(t.stops[item.stop]);
+    ensure(Number.isInteger(item.stop) && t.stops[item.stop]);
     if (!manual) item.until = Math.min(time(t.close), Date.now() + 7200000);
     const busy = taken(d, t);
     if (a === "parcel") {

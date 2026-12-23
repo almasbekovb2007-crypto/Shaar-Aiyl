@@ -32,11 +32,13 @@ if (!read.get()) save.run(JSON.stringify(initial(demo)));
 function tx(fn) {
   db.exec("BEGIN IMMEDIATE");
   try {
-    const d = JSON.parse(read.get().data);
+    const before = read.get().data;
+    const d = JSON.parse(before);
     sweep(d);
     const result = fn(d);
     sweep(d);
-    save.run(JSON.stringify(d));
+    const after = JSON.stringify(d);
+    if (before !== after) save.run(after);
     db.exec("COMMIT");
     return result;
   } catch (error) {
@@ -98,7 +100,7 @@ app.disable("x-powered-by");
 app.use((req, res, next) => {
   res
     .set("X-Content-Type-Options", "nosniff")
-    .set("Referrer-Policy", "no-referrer")
+    .set("Referrer-Policy", "strict-origin")
     .set(
       "Content-Security-Policy",
       "default-src 'self'; img-src 'self' data: https://*.tile.openstreetmap.org; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
@@ -154,6 +156,7 @@ function state(d, s, u) {
     trips,
     bookings: bookings.map((b) => ({
       ...b,
+      accessKey: undefined,
       queue:
         b.status === "waiting"
           ? d.bookings
@@ -186,13 +189,22 @@ app.get("/api/state", (req, res) => {
       });
     }
     const s = d.sessions[k];
-    const b = d.bookings.find((x) => x.id === req.query.ticket && x.email);
-    if (b && !s.user && !s.tickets.includes(b.id)) s.tickets.push(b.id);
-    return state(
-      d,
-      s,
-      d.users.find((x) => x.id === s.user),
+    const b = d.bookings.find(
+      (x) =>
+        x.accessKey &&
+        x.accessKey === req.query.ticket &&
+        x.email &&
+        x.accessUntil > Date.now(),
     );
+    if (b && !s.user && !s.tickets.includes(b.id)) s.tickets.push(b.id);
+    return {
+      ticket: b?.id,
+      ...state(
+        d,
+        s,
+        d.users.find((x) => x.id === s.user),
+      ),
+    };
   });
   res.json(result);
 });
@@ -228,6 +240,14 @@ app.post("/api/action", upload.single("photo"), (req, res) => {
       s = d.sessions[k];
     ensure(s && s.expires > Date.now(), "Обновите страницу");
     const u = d.users.find((x) => x.id === s.user);
+    if (["code", "login", "reset"].includes(a)) {
+      const tag = req.ip + ":auth";
+      limits.set(tag, (limits.get(tag) || 0) + 1);
+      ensure(
+        limits.get(tag) <= 15,
+        "Слишком много попыток. Попробуйте через минуту",
+      );
+    }
     if (a === "logout") {
       delete d.sessions[k];
       return {};

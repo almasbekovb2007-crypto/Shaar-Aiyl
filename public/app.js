@@ -217,7 +217,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     }
     render();
     if (q.get("trip")) details(q.get("trip"));
-    if (q.get("ticket")) ticket(q.get("ticket"));
+    if (q.get("ticket")) ticket(D.ticket);
     setInterval(async () => {
       if (document.hidden || pending) return;
       try {
