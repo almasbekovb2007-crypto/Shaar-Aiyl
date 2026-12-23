@@ -1,4 +1,5 @@
 import express from "express";
+import sharp from "sharp";
 import multer from "multer";
 import nodemailer from "nodemailer";
 import { DatabaseSync } from "node:sqlite";
@@ -22,7 +23,8 @@ import { fleet } from "./fleet.js";
 const env = process.env,
   demo = env.NODE_ENV !== "production",
   port = Number(env.PORT || 3000);
-const dir = "data/" + (demo ? "demo" : "live");
+const dir =
+  "data/" + (demo ? (env.PILOT_TEST === "1" ? "sandbox" : "demo") : "live");
 mkdirSync(dir + "/photos", { recursive: true });
 const db = new DatabaseSync(dir + "/pilot.sqlite");
 db.exec("CREATE TABLE IF NOT EXISTS pilot(id INTEGER PRIMARY KEY, data TEXT)");
@@ -65,7 +67,16 @@ setInterval(async () => {
       return demo
         ? []
         : d.notices
-            .filter((n) => !n.sent && n.tries < 5 && !(n.next > Date.now()))
+            .filter(
+              (n) =>
+                !n.sent &&
+                n.tries < 5 &&
+                !(n.next > Date.now()) &&
+                (!n.booking ||
+                  d.bookings.some(
+                    (b) => b.id === n.booking && b.status === n.status,
+                  )),
+            )
             .reverse()
             .slice(0, 10);
     });
@@ -232,9 +243,30 @@ app.get("/api/photo/:name", (req, res) => {
 const upload = multer({
   limits: { fileSize: 10 * 1024 * 1024, files: 1, fields: 1 },
 });
-app.post("/api/action", upload.single("photo"), (req, res) => {
+app.post("/api/action", upload.single("photo"), async (req, res) => {
   const p = JSON.parse(req.body.payload),
     a = p.action;
+  if (req.file) {
+    ensure(["register", "resubmit", "parcel"].includes(a) && sid(req));
+    try {
+      const decoder = sharp(req.file.buffer, { limitInputPixels: 36000000 });
+      ensure(
+        ["png", "jpeg", "webp"].includes((await decoder.metadata()).format),
+      );
+      req.file.buffer = await decoder
+        .rotate()
+        .resize({
+          width: 1800,
+          height: 1800,
+          fit: "inside",
+          withoutEnlargement: true,
+        })
+        .webp({ quality: 85 })
+        .toBuffer();
+    } catch {
+      throw Error("Проверьте фото (JPG, PNG, WebP)");
+    }
+  }
   const result = tx((d) => {
     const k = sid(req),
       s = d.sessions[k];
