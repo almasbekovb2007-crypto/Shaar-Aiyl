@@ -908,6 +908,89 @@ hr {
     max-width: 145px;
   }
 }
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 6px 0;
+}
+.metrics > div {
+  display: flex;
+  align-items: start;
+  flex-direction: column;
+  justify-content: space-between;
+  border-radius: 18px;
+  color: #35547c;
+  background: #e6efff;
+  padding: 17px 20px;
+  gap: 6px;
+}
+.metrics > div:first-child {
+  background: linear-gradient(110deg, #174dd6, #2976fa);
+  color: white;
+}
+.metrics > div:last-child {
+  background: #dff5ee;
+  color: #176a57;
+}
+.metrics span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.metrics b {
+  font-size: 26px;
+  letter-spacing: -0.04em;
+}
+.dategroup {
+  font-size: 16px;
+  margin-top: 8px;
+  color: #536987;
+}
+@media (max-width: 620px) {
+  .metrics {
+    gap: 6px;
+  }
+  .metrics > div {
+    padding: 12px 10px;
+    border-radius: 14px;
+  }
+  .metrics span {
+    font-size: 12px;
+    line-height: 1.2;
+  }
+  .metrics svg {
+    display: none;
+  }
+  .metrics b {
+    font-size: 21px;
+  }
+  .tabs button {
+    font-size: 12px;
+    padding: 9px 10px;
+  }
+  .stack .row {
+    gap: 6px;
+  }
+  .stack button {
+    font-size: 13px;
+    padding: 10px 12px;
+  }
+  .stack button.square {
+    padding: 5px;
+  }
+  .narrow .panel {
+    gap: 13px;
+  }
+  .panel .row > button {
+    flex: auto;
+  }
+  .stack .row > button {
+    white-space: normal;
+  }
+}
 dialog #toast {
   bottom: 5vh;
 }

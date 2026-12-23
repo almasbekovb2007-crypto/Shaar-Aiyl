@@ -61,6 +61,34 @@ function cabinet() {
   const active = list.filter(
     (t) => t.status === "moving" || (t.status === "open" && t.end > D.now),
   );
+  const pendingCount = D.drivers.filter((x) => x.state === "pending").length;
+  const metrics = admin
+    ? [
+        [tr("На проверке", "Текшерүүдө"), pendingCount, "clipboard-list"],
+        [
+          tr("Водители", "Айдоочулар"),
+          D.drivers.filter((x) => x.state === "approved").length,
+          "user-check",
+        ],
+        [
+          tr("Рейсы в продаже", "Ачык каттамдар"),
+          D.trips.filter((t) => t.open).length,
+          "bus-front",
+        ],
+      ]
+    : [
+        [
+          tr("Сегодня", "Бүгүн"),
+          active.filter((t) => t.start.startsWith(day(0))).length,
+          "calendar-days",
+        ],
+        [tr("Новые заявки", "Жаңы арыздар"), attention, "bell"],
+        [
+          tr("Ближайший рейс", "Кийинки каттам"),
+          active[0]?.start.slice(-5) || "—",
+          "clock-3",
+        ],
+      ];
   const visible =
     tab === "history"
       ? list.filter((t) => !active.includes(t)).reverse()
@@ -72,6 +100,7 @@ function cabinet() {
   main.innerHTML = `<section class="wrap narrow">
  <div class="row split"><div><small>${admin ? tr("Администратор", "Администратор") : tr("Кабинет водителя", "Айдоочу кабинети")}</small><h1>${esc(u.name)}</h1></div>${admin ? "" : btn(tr("Создать рейс", "Каттам түзүү"), "create", "primary", "", "plus")}</div>
  ${!admin ? `<p>${esc(u.car)} · ${esc(u.plate)} · ${u.capacity} ${tr("мест", "орун")} ${rating(u.id)}</p>` : ""}
+ <div class="metrics">${metrics.map(([title, value, icon]) => `<div><span>${ic(icon, 17)} ${title}</span><b>${value}</b></div>`).join("")}</div>
  <div class="tabs">${tabs.map(([key, name]) => btn(name, "tab", tab === key ? "on" : "outline", key)).join("")}</div>
  ${
    admin
@@ -84,10 +113,13 @@ function cabinet() {
            )
            .join("") || tr("Пока нет уведомлений", "Билдирүүлөр жок")
        : visible
-           .map((t) => {
+           .map((t, i) => {
              const rows = D.bookings.filter((b) => b.trip === t.id),
                count = rows.filter((b) => b.status === "pending").length;
-             return `<article class="panel stack"><div class="row split"><h3>${route(t)}</h3>${badge(t.status)}</div><b>${stamp(t.start)} · ${t.price} сом</b>
+             const group =
+               i === 0 ||
+               visible[i - 1].start.slice(0, 10) !== t.start.slice(0, 10);
+             return `${group ? `<h3 class="dategroup">${date(t.start)}</h3>` : ""}<article class="panel stack"><div class="row split"><h3>${route(t)}</h3>${badge(t.status)}</div><b>${stamp(t.start)} · ${t.price} сом</b>
  <p>${tr("Свободно", "Бош")} ${t.capacity - t.busy.length}/${t.capacity} · ${tr("Посылки", "Жүктөр")} ${rows.filter((b) => b.weight && b.status === "ok").length} · ${tr("Новые заявки", "Жаңы арыздар")} ${count}</p>
  <div class="row">${btn(tr("Открыть рейс", "Каттамды ачуу"), "manage", "primary", t.id)}${btn(tr("Повторить", "Кайталоо"), "create", "soft", t.id, "copy-plus")}${t.open ? btn("WhatsApp", "whatsapp", "outline", t.id, "share-2") : ""}</div></article>`;
            })
