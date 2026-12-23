@@ -114,7 +114,7 @@ app.use((req, res, next) => {
     .set("Referrer-Policy", "strict-origin")
     .set(
       "Content-Security-Policy",
-      "default-src 'self'; img-src 'self' data: https://*.tile.openstreetmap.org; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
+      "default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
     );
   next();
 });

@@ -35,7 +35,19 @@ function addMap(points, select) {
     attribution:
       '© <a href="https://openstreetmap.org/copyright">OpenStreetMap</a>',
     maxZoom: 19,
-  }).addTo(map);
+  })
+    .on("tileerror", () => {
+      if (!el.nextElementSibling?.classList.contains("maphelp")) {
+        const hint = document.createElement("p");
+        hint.className = "maphelp";
+        hint.textContent = tr(
+          "Карта недоступна. Используйте список остановок или координаты.",
+          "Карта жеткиликсиз. Тизмени же координаттарды колдонуңуз.",
+        );
+        el.after(hint);
+      }
+    })
+    .addTo(map);
   const markers = points.map((p) =>
     L.marker([p.lat, p.lng])
       .addTo(map)
