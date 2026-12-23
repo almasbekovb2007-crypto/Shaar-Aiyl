@@ -59,6 +59,7 @@ function rating(id) {
     : "";
 }
 function toast(msg) {
+  (dialog.open ? dialog : document.body).append($("#toast"));
   $("#toast").textContent = msg;
   $("#toast").className = "show";
   clearTimeout(timer);
@@ -155,6 +156,9 @@ const actions = {
     render();
   },
   logout: async () => {
+    if (sharing)
+      await api("location", { trip: sharing, off: true }).catch(() => {});
+    sharing = "";
     stopGeo();
     await api("logout");
     await load();

@@ -900,3 +900,17 @@ hr {
     grid-template-columns: 1fr;
   }
 }
+@media (max-width: 520px) {
+  .hero {
+    background-position: 81% 50%;
+  }
+  .hero p {
+    max-width: 145px;
+  }
+}
+dialog #toast {
+  bottom: 5vh;
+}
+.stack .row > button {
+  max-width: 100%;
+}
