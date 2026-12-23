@@ -997,3 +997,29 @@ dialog #toast {
 .stack .row > button {
   max-width: 100%;
 }
+.seats.sprinter {
+  width: min(100%, 276px);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  padding: 19px 14px;
+}
+.sprinter .wheel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  color: #536781;
+}
+.wheel small {
+  font-size: 10px;
+}
+.sprinter button {
+  min-height: 44px;
+}
+.sprinter > *:nth-child(-n + 4) {
+  margin-bottom: 10px;
+}
+.sprinter button.chosen:not(:disabled) {
+  color: white;
+  background: var(--blue);
+}

@@ -62,14 +62,62 @@ function addMap(points, select) {
   return map;
 }
 function seats(t, edit = false) {
-  return `<div class="seats"><span>${ic("circle-user")}${tr("Водитель", "Айдоочу")}</span>${Array.from(
-    { length: t.capacity },
-    (_, j) => {
-      const n = j + 1,
-        disabled = !edit && t.busy.includes(n);
-      return `<button type="button" data-act="${edit ? "block" : "seat"}" data-v="${n}" style="grid-column:${[1, 2, 4, 5][j % 4]}" class="${edit && t.blocked.includes(n) ? "blocked" : ""}" aria-label="${tr("Место", "Орун")} ${n}" ${disabled ? "disabled" : ""}>${n}</button>`;
-    },
-  ).join("")}</div>`;
+  const sprinter = t.capacity === 18;
+  const rows = sprinter
+    ? [
+        [0, null, 1, 2],
+        [3, 4, 5, null],
+        [6, 7, null, 8],
+        [9, 10, null, 11],
+        [12, 13, null, 14],
+        [15, 16, 17, 18],
+      ]
+    : Array.from({ length: Math.ceil(t.capacity / 4) }, (_, i) =>
+        [1, 2, null, 3, 4].map((n) => n && 4 * i + n),
+      );
+  const label = tr("Водитель", "Айдоочу");
+  return (
+    '<div class="seats ' +
+    (sprinter ? "sprinter" : "standard") +
+    '">' +
+    (sprinter ? "" : "<span>" + label + "</span>") +
+    rows
+      .map((row) =>
+        row
+          .map((n) => {
+            if (n === 0)
+              return (
+                '<div class="wheel" aria-label="' +
+                label +
+                '">' +
+                ic("circle-user", 21) +
+                "<small>" +
+                label +
+                "</small></div>"
+              );
+            if (n === null || n > t.capacity) return "<div></div>";
+            return (
+              '<button type="button" data-act="' +
+              (edit ? "block" : "seat") +
+              '" data-v="' +
+              n +
+              '" class="' +
+              (edit && t.blocked.includes(n) ? "blocked" : "") +
+              '" aria-label="' +
+              tr("Место ", "Орун ") +
+              n +
+              '" ' +
+              (!edit && t.busy.includes(n) ? "disabled" : "") +
+              ">" +
+              n +
+              "</button>"
+            );
+          })
+          .join(""),
+      )
+      .join("") +
+    "</div>"
+  );
 }
 function details(id) {
   const t = trip(id);
@@ -145,6 +193,42 @@ function reserve(id, kind) {
       if (form.querySelector(".seats")) {
         form.querySelector(".seats").outerHTML = seats(trip(id));
         form.elements.seat.value = "";
+        if (
+          trip(id).busy.length === trip(id).capacity &&
+          trip(id).open &&
+          !manual
+        ) {
+          form.querySelector("[type=submit]").disabled = true;
+          if (!form.querySelector("[data-act=joinWait]"))
+            form.insertAdjacentHTML(
+              "afterbegin",
+              '<p class="note">' +
+                tr(
+                  "Последнее место уже заняли. Данные сохранены в форме.",
+                  "Акыркы орун бош эмес.",
+                ) +
+                "</p>" +
+                btn(
+                  tr("Встать в очередь", "Кезекке туруу"),
+                  "joinWait",
+                  "primary",
+                  id,
+                ),
+            );
+          actions.joinWait = async () => {
+            const result = await api("wait", {
+              trip: id,
+              name: p.name,
+              phone: p.phone,
+              stop: p.stop,
+            });
+            await load();
+            page = "tickets";
+            render();
+            ticket(result.ticket);
+          };
+          dialog.scrollTop = 0;
+        }
         icons();
       }
       throw e;
@@ -264,14 +348,13 @@ Object.assign(actions, {
     if (!email.reportValidity()) return;
     const r = await api("code", { email: email.value });
     email.readOnly = true;
-    $(".codebox").innerHTML =
-      field(
-        tr("Код из письма", "Почтадагы код"),
-        "code",
-        "text",
-        "",
-        'required inputmode="numeric" maxlength="6"',
-      );
+    $(".codebox").innerHTML = field(
+      tr("Код из письма", "Почтадагы код"),
+      "code",
+      "text",
+      "",
+      'required inputmode="numeric" maxlength="6"',
+    );
     b.textContent = tr("Отправить повторно", "Кайра жөнөтүү");
     inside.querySelector("[name=code]").focus();
   },

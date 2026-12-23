@@ -28,7 +28,8 @@ function register() {
  ${field(tr("Публичный номер телефона", "Ачык телефон номери"), "phone", "tel", u.phone)}
  ${field(tr("Марка и модель", "Маркасы жана модели"), "car", "text", u.car)}
  <div class="pair">${field(tr("Госномер", "Номери"), "plate", "text", u.plate)}${field(tr("Цвет", "Түсү"), "color", "text", u.color)}</div>
- ${field(tr("Пассажирских мест", "Орундардын саны"), "capacity", "number", u.capacity || 16, 'min="1" max="35" required')}
+ ${field(tr("Пассажирских мест", "Орундардын саны"), "capacity", "number", u.capacity || 18, 'min="1" max="35" required')}
+ <small>${tr("Sprinter · 18 пассажирских мест + водитель","Sprinter · 18 орун жана айдоочу")}</small>
  ${photoField(tr("Фото машины с госномером", "Номери менен унаанын сүрөтү"))}
  <p class="note">${tr("Администратор свяжется для проверки документов. Не загружайте фото паспорта.", "Администратор документтерди текшерүү үчүн байланышат. Паспорттун сүрөтүн жүктөбөңүз.")}</p>
  ${u.id ? "" : verification() + field(tr("Пароль от 8 символов", "Сырсөз 8 белгиден баштап"), "password", "password", "", 'required minlength="8"')}
