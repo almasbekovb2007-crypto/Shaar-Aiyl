@@ -1,4 +1,5 @@
 import express from "express";
+import {pushKey,pushSender,subscribe} from "./push.js"
 import {runWorker,emailSender,customer} from "./alerts.js";
 import { googleRoutes, googleReady } from "./google.js";
 import sharp from "sharp";
@@ -34,7 +35,7 @@ if (production)
     env.SMTP_URL && env.MAIL_FROM && env.BASE_URL?.startsWith("https://"),
     "Configure SMTP_URL, MAIL_FROM and BASE_URL",
   );
-const senders={email:emailSender(mail,env.MAIL_FROM)}
+const senders={email:emailSender(mail,env.MAIL_FROM),push:pushSender}
 runWorker(tx,senders)
 let mailing = false;
 setInterval(async () => {
@@ -144,7 +145,7 @@ function state(d, s, u) {
     .map(({ email, ...r }) => ({ ...r, mine: !!email && s.email === email }));
   return {
     enabledChannels:Object.keys(senders).filter(k=>senders[k]),
-    googleReady,
+    pushKey,googleReady,
     googleSignup: !!s.googleId && !u,
     now: local(),
     user: u ? { ...u, hash: undefined } : null,
@@ -152,7 +153,7 @@ function state(d, s, u) {
     trips,
     bookings: bookings.map((b) => ({
       ...b,
-      accessKey: undefined,
+      accessKey: undefined,push:undefined,pushOn:!!b.push,
       queue:
         b.status === "waiting"
           ? d.bookings
@@ -323,6 +324,7 @@ app.post("/api/action", upload.single("photo"), async (req, res) => {
       delete s.email;
       return {};
     }
+    if(a==='push'){subscribe(customer(d,s,p),p.subscription);return {}}
     let photo;
     if (req.file) {
       const buf = req.file.buffer;

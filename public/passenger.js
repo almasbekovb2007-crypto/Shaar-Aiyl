@@ -276,6 +276,7 @@ function ticket(id, refresh = false) {
  <div class="note">${date(t.start)} · <b>${clock(t, stop)} · ${esc(stop.name)}</b>${b.weight ? "" : " · " + t.price + " сом"}</div>
  ${b.status === "pending" || b.status === "offer" ? `<p>${tr("Ответ до", "Жооп берүү мөөнөтү")} ${new Date(b.until + 21600000).toISOString().slice(11, 16)} · ${tr("Поездка ещё не подтверждена", "Сапар ырастала элек")}</p>` : ""}
  ${b.reason || t.delay ? `<p>${esc(b.reason || t.delay)}</p>` : ""}
+ ${preferences(b)}
  <p>${esc(b.name)} · ${esc(b.phone)}</p>${photoView(b.photo)}
  <div class="row">${esc(u.name)} ${tel(u.phone)}</div><p>${esc(u.car)} · ${esc(u.plate)}</p>
  ${b.status === "ok" && t.status !== "done" ? (t.geo ? `<p>${Date.now() - t.geo.at > 60000 ? tr("Сигнал потерян", "Байланыш үзүлдү") : tr("Обновлено", "Жаңыртылды")} · ${new Date(t.geo.at + 21600000).toISOString().slice(11, 19)}</p><div class="map" id="map"></div>` : `<p>${tr("Водитель пока не делится геолокацией", "Айдоочу геолокацияны бөлүшө элек")}</p>`) : ""}
