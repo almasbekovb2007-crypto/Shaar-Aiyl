@@ -90,6 +90,17 @@ forms.publish = async (p) => {
   render();
   manage(result.trip);
 };
+function whatsapp(b){
+ return b.alert?btn('WhatsApp','notifyWA','outline',b.id,'message-circle'):''
+}
+actions.notifyWA=id=>{
+ const b=D.bookings.find(x=>x.id===id)
+ let number=b.phone.replace(/\D/g,'')
+ if(/^0\d{9}$/.test(number))number='996'+number.slice(1)
+ if(number.length===9)number='996'+number
+ if(!/^[1-9]\d{9,14}$/.test(number))throw Error(tr('Уточните международный номер','Номерди тактаңыз'))
+ window.open('https://wa.me/'+number+'?text='+encodeURIComponent('Шаар&Айыл\n'+b.alert.body),'_blank','noopener,noreferrer')
+}
 function entry(b, t) {
   const action = (ru, ky, a, cls = "soft") => btn(tr(ru, ky), a, cls, b.id);
   const mark =
@@ -106,6 +117,7 @@ function entry(b, t) {
  ${b.status === "pending" ? action("Принять", "Кабыл алуу", "accept", "primary") + action("Отклонить", "Баш тартуу", "reject", "danger") : ""}
  ${b.status === "ok" && !b.weight && ["open", "moving"].includes(t.status) ? action("Сел", "Отурду", "board", b.board === "yes" ? "primary" : "outline") + action("Не явился", "Келген жок", "absent", b.board === "no" ? "primary" : "outline") : mark}
  ${b.status === "ok" && b.source === "phone" && t.status === "open" && t.start > D.now ? action("Снять бронь", "Жокко чыгаруу", "unbook", "danger") : ""}
+ ${whatsapp(b)}
  ${b.called === false ? action("Отметить звонок", "Чалынды", "called") : b.called === true ? "✓ " + tr("Уведомлён", "Кабарланды") : ""}
  </div></div>`;
 }
@@ -120,7 +132,7 @@ function manage(id) {
   current = "manage:" + id;
   const people = list.filter(
     (b) =>
-      b.status === "ok" || (b.called !== undefined && b.status === "cancelled"),
+      b.status === "ok" || (b.alert && b.status === "cancelled"),
   );
   const pendingRows = list.filter((b) => b.status === "pending");
   modal(
