@@ -197,15 +197,22 @@ actions.reschedule=id=>{
 async function journey(a, id) {
   const t = trip(id),
     p = { trip: id };
-  if (a === "delay" || a === "abort") {
-    const msg = prompt(
-      tr(
-        "Сообщение для всех пассажиров и отправителей",
-        "Бардык кардарлар үчүн билдирүү",
-      ),
-    );
-    if (!msg?.trim()) return;
-    p.reason = msg;
+  if(a==='delay'||a==='abort'){
+    const cancelled=a==='abort'
+    const rows=D.bookings.filter(b=>b.trip===id&&['ok','pending','waiting','offer'].includes(b.status))
+    const has=(b,key)=>D.enabledChannels.includes(key)&&!!({email:b.email,push:b.pushOn,telegram:b.telegramOn})[key]
+    const stats=['email','push','telegram'].map((key,i)=>['Email','Push','Telegram'][i]+' · '+rows.filter(b=>has(b,key)).length).join(' / ')
+    const calls=rows.filter(b=>!D.enabledChannels.some(key=>has(b,key))).length
+    modal(cancelled?tr('Отмена рейса','Каттамды токтотуу'):tr('Задержка рейса','Каттам кечигүүдө'),
+      '<p>'+route(t)+' · '+stamp(t.start)+'</p><form id="announce"><label>'+tr('Причина и подробности','Себеби жана маалымат')+
+      '<textarea name="reason" rows="4" maxlength="500" required></textarea></label><div class="stack note"><b>'+tr('Заявок','Арыздар')+' · '+rows.length+'</b>'+stats+
+      '<p>'+tr('Нужен звонок или WhatsApp','Чалуу же WhatsApp керек')+' · '+calls+'</p></div>'+
+      submit(cancelled?tr('Отменить рейс и уведомить','Токтотуу жана кабарлоо'):tr('Сообщить о задержке','Кечигүүнү билдирүү'),'send')+btn(tr('Назад','Артка'),'manage','outline',id)+'</form>')
+    forms.announce=async data=>{
+      await update(a,{trip:id,reason:data.reason},id)
+      if(cancelled&&sharing===id){stopGeo();sharing=''}
+    }
+    return
   }
   if (
     a !== "delay" &&
