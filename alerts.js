@@ -1,6 +1,6 @@
 import {id,local,time,ensure} from './core.js'
 export const recipients=['pending','ok','offer','waiting']
-export const channels={email:b=>!!b.email,push:b=>!!b.push}
+export const channels={email:b=>!!b.email,push:b=>!!b.push,telegram:b=>!!b.chat}
 export function enqueue(b,t,event,ru,ky){
  const stop=t.stops[b.stop]
  const body=[t.from+' → '+t.to,local(time(t.start)+stop.offset*60000).replace('T',' '),stop.name,b.lang==='ky'?ky:ru].join('\n')

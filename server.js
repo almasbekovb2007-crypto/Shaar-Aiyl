@@ -1,4 +1,5 @@
 import express from "express";
+import {pollBot,bot,pair,disconnect,telegramSender} from "./telegram.js"
 import {pushKey,pushSender,subscribe} from "./push.js"
 import {runWorker,emailSender,customer} from "./alerts.js";
 import { googleRoutes, googleReady } from "./google.js";
@@ -36,6 +37,7 @@ if (production)
     "Configure SMTP_URL, MAIL_FROM and BASE_URL",
   );
 const senders={email:emailSender(mail,env.MAIL_FROM),push:pushSender}
+senders.telegram=telegramSender;pollBot(tx)
 runWorker(tx,senders)
 let mailing = false;
 setInterval(async () => {
@@ -145,7 +147,7 @@ function state(d, s, u) {
     .map(({ email, ...r }) => ({ ...r, mine: !!email && s.email === email }));
   return {
     enabledChannels:Object.keys(senders).filter(k=>senders[k]),
-    pushKey,googleReady,
+    bot,pushKey,googleReady,
     googleSignup: !!s.googleId && !u,
     now: local(),
     user: u ? { ...u, hash: undefined } : null,
@@ -153,7 +155,7 @@ function state(d, s, u) {
     trips,
     bookings: bookings.map((b) => ({
       ...b,
-      accessKey: undefined,push:undefined,pushOn:!!b.push,
+      accessKey: undefined,push:undefined,pushOn:!!b.push,chat:undefined,pair:undefined,telegramOn:!!b.chat,
       queue:
         b.status === "waiting"
           ? d.bookings
@@ -325,6 +327,12 @@ app.post("/api/action", upload.single("photo"), async (req, res) => {
       return {};
     }
     if(a==='push'){subscribe(customer(d,s,p),p.subscription);return {}}
+    if(a==='telegram'){
+      const b=customer(d,s,p)
+      if(p.off){disconnect(b);return {}}
+      ensure(bot&&!b.chat)
+      return {key:pair(b)}
+    }
     let photo;
     if (req.file) {
       const buf = req.file.buffer;
