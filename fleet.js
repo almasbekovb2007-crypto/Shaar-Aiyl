@@ -165,11 +165,34 @@ export function fleet(d, a, p, u, s, photo) {
     return;
   }
   ensure(
-    (a === "abort" && t.status === "open") ||
+    (['abort','reschedule'].includes(a) && t.status === "open") ||
       (a === "delay" && ["open", "moving"].includes(t.status)),
   );
-  const cancel = a === "abort",
-    msg = required(p.reason, 500);
+  if(a==="reschedule"){
+    ensure(t.status==='open'&&time(t.start)>Date.now())
+    const delta=time(p.start)-time(t.start)
+    ensure(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(p.start)&&time(t.close)+delta>Date.now(),'Проверьте время отправления')
+    const changes=[]
+    if(delta){
+      changes.push(t.start.replace('T',' ')+' → '+p.start.replace('T',' '))
+      t.start=p.start;t.close=local(time(t.close)+delta);t.end=local(time(t.end)+delta)
+      delete t.reminded;delete t.geo
+    }
+    if(p.stop!==''){
+      const x=t.stops[Number(p.stop)]
+      ensure(x,'Остановка не найдена')
+      const name=required(p.name)
+      const lat=number(required(p.lat),-90,90),lng=number(required(p.lng),-180,180)
+      if(x.name!==name||x.lat!==lat||x.lng!==lng){
+        changes.push(x.name+' → '+name+' ('+lat+', '+lng+')')
+        Object.assign(x,{name,lat,lng})
+      }
+    }
+    ensure(changes.length,'Измените время или остановку')
+    t.delay=changes.join('; ')+' · '+required(p.reason,500)
+  }
+  const cancel = a === "abort", changed=a==='reschedule',
+    msg = changed?t.delay:required(p.reason,500);
   if (cancel) {
     t.status = "cancelled";
     t.reason = msg;
@@ -182,8 +205,8 @@ export function fleet(d, a, p, u, s, photo) {
       b.reason = msg;
     }
     enqueue(b,t,event,
-      (cancel ? "Рейс отменён. " : "Задержка. ") + msg,
-      (cancel ? "Каттам токтотулду. " : "Кечигүү. ") + msg,
+      (cancel?"Рейс отменён. ":changed?"Изменение рейса. ":"Задержка. ")+msg,
+      (cancel?"Каттам токтотулду. ":changed?"Каттам өзгөрдү. ":"Кечигүү. ")+msg,
     );
   }
 }

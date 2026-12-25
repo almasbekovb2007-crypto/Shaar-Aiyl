@@ -160,6 +160,7 @@ function manage(id) {
    alive
      ? `<div class="row">${t.status === "moving" ? control("Завершить", "Аяктоо", "finish", "flag") : control("Начать рейс", "Баштоо", "start", "play")}
  ${sharing === id ? control("Выключить GPS", "GPS өчүрүү", "gpsOff", "map-pin-off") : control("Включить GPS", "GPS күйгүзүү", "gps", "locate-fixed")}
+ ${t.open?control("Изменить рейс","Каттамды өзгөртүү","reschedule","calendar-clock"):""}
  ${control("Задержка", "Кечигүү", "delay", "clock-3")}${t.status === "open" ? control("Отменить рейс", "Каттамды токтотуу", "abort", "x", "danger") : ""}</div>`
      : ""
  }
@@ -181,6 +182,17 @@ function manage(id) {
 function changeBooking(booking, a, data = {}) {
   const t = D.bookings.find((b) => b.id === booking).trip;
   return update(a, { booking, ...data }, t);
+}
+actions.reschedule=id=>{
+ const t=trip(id)
+ modal(route(t),'<form id="reschedule">'+field(tr('Выезд · Бишкек','Жөнөө · Бишкек'),'start','datetime-local',t.start)+
+ '<label>'+tr('Изменить остановку','Аялдаманы өзгөртүү')+'<select name="stop">'+opt('',tr('Оставить как есть','Өзгөртпөө'))+t.stops.map((x,i)=>opt(i,x.name)).join('')+'</select></label><div id="pickup" class="stack"></div>'+
+ field(tr('Причина изменения','Өзгөртүү себеби'),'reason')+submit(tr('Сохранить и уведомить всех','Сактоо жана кабарлоо'))+'</form>')
+ $('#reschedule').elements.stop.onchange=e=>{
+ const x=t.stops[e.target.value]
+ $('#pickup').innerHTML=x?field(tr('Название','Аты'),'name','text',x.name)+field(tr('Широта','Кеңдик'),'lat','number',x.lat,'required step="any"')+field(tr('Долгота','Узундук'),'lng','number',x.lng,'required step="any"'):''
+ }
+ forms.reschedule=async p=>{await update('reschedule',{...p,trip:id},id);if(sharing===id){stopGeo();sharing=''}}
 }
 async function journey(a, id) {
   const t = trip(id),

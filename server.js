@@ -359,7 +359,7 @@ app.post("/api/action", upload.single("photo"), async (req, res) => {
         "verify",
         "moderate",
         "abort",
-        "delay",
+        "delay","reschedule",
         "start",
         "finish",
         "location",
