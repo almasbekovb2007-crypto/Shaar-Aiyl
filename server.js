@@ -1,4 +1,5 @@
 import express from "express";
+import {runWorker,emailSender,customer} from "./alerts.js";
 import { googleRoutes, googleReady } from "./google.js";
 import sharp from "sharp";
 import multer from "multer";
@@ -33,6 +34,8 @@ if (production)
     env.SMTP_URL && env.MAIL_FROM && env.BASE_URL?.startsWith("https://"),
     "Configure SMTP_URL, MAIL_FROM and BASE_URL",
   );
+const senders={email:emailSender(mail,env.MAIL_FROM)}
+runWorker(tx,senders)
 let mailing = false;
 setInterval(async () => {
   if (mailing) return;
@@ -140,6 +143,7 @@ function state(d, s, u) {
     .filter((r) => !r.hidden)
     .map(({ email, ...r }) => ({ ...r, mine: !!email && s.email === email }));
   return {
+    enabledChannels:Object.keys(senders).filter(k=>senders[k]),
     googleReady,
     googleSignup: !!s.googleId && !u,
     now: local(),

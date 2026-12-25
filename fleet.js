@@ -11,6 +11,7 @@ import {
   local,
 } from "./core.js";
 import { tell } from "./booking.js";
+import {enqueue,recipients} from "./alerts.js";
 export function fleet(d, a, p, u, s, photo) {
   if (a === "register" || a === "resubmit") {
     const again = a === "resubmit";
@@ -174,17 +175,13 @@ export function fleet(d, a, p, u, s, photo) {
     t.reason = msg;
     delete t.geo;
   } else t.delay = msg;
-  for (const b of list.filter((b) =>
-    ["pending", "ok", "offer", "waiting"].includes(b.status),
-  )) {
+  const event=id()
+  for(const b of list.filter(b=>recipients.includes(b.status))){
     if (cancel) {
       b.status = "cancelled";
       b.reason = msg;
     }
-    if (b.source === "phone") b.called = false;
-    tell(
-      d,
-      b,
+    enqueue(b,t,event,
       (cancel ? "Рейс отменён. " : "Задержка. ") + msg,
       (cancel ? "Каттам токтотулду. " : "Кечигүү. ") + msg,
     );
