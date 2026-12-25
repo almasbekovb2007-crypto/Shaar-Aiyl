@@ -121,6 +121,20 @@ function entry(b, t) {
  ${b.called === false ? action("Отметить звонок", "Чалынды", "called") : b.called === true ? "✓ " + tr("Уведомлён", "Кабарланды") : ""}
  </div></div>`;
 }
+function report(list,t){
+ const rows=list.filter(b=>b.alert&&b.alert.event===t.latestEvent)
+ if(!rows.length)return ''
+ const accepted=b=>Object.values(b.alert.jobs).some(j=>j.state==='sent')
+ const manual=b=>b.alert.manual
+ const attention=b=>!manual(b)&&!accepted(b)&&!Object.entries(b.alert.jobs).some(([c,j])=>D.enabledChannels.includes(c)&&['sending','queued'].includes(j.state))
+ const labels={sent:tr('сервис принял','кабыл алынды'),failed:tr('ошибка','ката'),sending:tr('отправка','жөнөтүлүүдө'),queued:tr('в очереди','кезекте')}
+ const line=b=>Object.entries(b.alert.jobs).map(([key,j])=>key+' · '+(D.enabledChannels.includes(key)||j.state==='sent'?labels[j.state]:tr('не настроен','туташкан эмес'))).join(' / ')||tr('Нет подписок','Жазылуулар жок')
+ return '<div class="stack note"><div class="row split"><b>'+tr('Последнее уведомление','Акыркы билдирүү')+'</b>'+btn(tr('Обновить','Жаңылоо'),'refreshReport','plain',t.id,'refresh-cw')+'</div>'+
+ tr('Принято сервисами','Кабыл алынган')+': '+rows.filter(accepted).length+' / '+rows.length+' · '+tr('Нужно связаться','Байланыш керек')+': '+rows.filter(attention).length+
+ '<small>'+tr('Приём сервисом не гарантирует прочтение.','Кабыл алуу окулду дегенди билдирбейт.')+'</small><details><summary>'+tr('По получателям','Алуучулар')+'</summary>'+
+ rows.sort((a,b)=>Number(attention(b))-Number(attention(a))).map(b=>'<hr><div class="stack"><b>'+esc(b.name)+'</b><small>'+line(b)+'</small><div class="row">'+tel(b.phone)+whatsapp(b)+(manual(b)?'✓ '+tr('Связались','Кабарланды'):btn(tr('Отметить контакт','Белгилөө'),'called','outline',b.id))+'</div></div>').join('')+'</details></div>'
+}
+actions.refreshReport=async id=>{await load();manage(id)}
 function manage(id) {
   const t = trip(id),
     list = D.bookings
@@ -139,6 +153,7 @@ function manage(id) {
     route(t),
     `<div class="row split"><b>${stamp(t.start)} · ${t.price} сом</b>${badge(t.status)}</div>
  ${t.reason || t.delay ? `<p class="note">${esc(t.reason || t.delay)}</p>` : ""}
+ ${report(list,t)}
  <p>${tr("Мест свободно", "Бош орун")} · ${t.capacity - t.busy.length}/${t.capacity} · ${tr("В очереди", "Кезекте")} ${list.filter((b) => ["offer", "waiting"].includes(b.status)).length}</p>
  ${t.open ? control("Записать по звонку", "Телефон аркылуу жазуу", "phone", "phone-call", "primary") + shareButtons(t) : ""}
  ${
@@ -222,7 +237,7 @@ Object.assign(actions, {
     if (confirm(tr("Отменить бронь?", "Бронду жокко чыгарасызбы?")))
       return changeBooking(id, "cancel");
   },
-  called: (id) => changeBooking(id, "called"),
+  called: (id) => changeBooking(id, "called",{event:D.bookings.find(b=>b.id===id).alert.event}),
   delay: (id) => journey("delay", id),
   abort: (id) => journey("abort", id),
   start: (id) => journey("start", id),

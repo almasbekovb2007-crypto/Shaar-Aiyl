@@ -175,7 +175,7 @@ export function fleet(d, a, p, u, s, photo) {
     t.reason = msg;
     delete t.geo;
   } else t.delay = msg;
-  const event=id()
+  const event=id();t.latestEvent=event
   for(const b of list.filter(b=>recipients.includes(b.status))){
     if (cancel) {
       b.status = "cancelled";

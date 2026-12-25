@@ -199,8 +199,8 @@ export function booking(d, a, p, u, s, photo) {
     );
     b.board = p.present ? "yes" : "no";
   } else if (a === "called") {
-    ensure(mine && b.source === "phone");
-    b.called = true;
+    ensure(mine && b.alert?.event===p.event && !!p.event);
+    b.alert.manual=true;b.called=true;
   } else if (a === "review") {
     ensure(
       owns &&
